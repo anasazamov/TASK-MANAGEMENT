@@ -94,3 +94,18 @@ class HolidayTests(TestCase):
         self.assertEqual(Holiday.objects.count(), 2)
         self.client.post(reverse('holidays'), {'remove': str(added.pk)})
         self.assertFalse(Holiday.objects.filter(pk=added.pk).exists())
+
+    def test_a_run_of_days_is_entered_at_once(self):
+        self.client.force_login(self.secretary)
+        # 6–10 December; the 8th is a yearly holiday already and is not entered twice.
+        self.client.post(reverse('holidays'), {'date': '2027-12-06', 'until': '2027-12-10', 'name': 'Uzoq dam olish'})
+        entered = set(Holiday.objects.filter(name='Uzoq dam olish').values_list('date', flat=True))
+        self.assertEqual(entered, {date(2027, 12, day) for day in (6, 7, 9, 10)})
+        self.assertTrue(all(service.is_holiday(date(2027, 12, day)) for day in range(6, 11)))
+        before = Holiday.objects.count()
+        for values in ({'date': '2027-12-06', 'until': '2027-12-10', 'name': 'Yana'},        # all taken
+                       {'date': '2028-05-10', 'until': '2028-05-01', 'name': 'Teskari'},
+                       {'date': '2028-05-01', 'until': '2028-07-01', 'name': 'Juda uzun'},
+                       {'date': '2028-05-01', 'until': 'xato', 'name': 'Buzuq'}):
+            self.client.post(reverse('holidays'), values)
+        self.assertEqual(Holiday.objects.count(), before)

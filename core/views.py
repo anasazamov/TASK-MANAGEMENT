@@ -630,6 +630,9 @@ def excuse_requests(request):
         'pending': pending, 'history': history, 'pending_reviews': pending_reviews_for(request.user)})
 
 
+HOLIDAY_RANGE_DAYS = 31
+
+
 @login_required
 def holiday_days(request):
     """Days off beyond the weekend: the yearly dates, and the ones entered here."""
@@ -638,18 +641,27 @@ def holiday_days(request):
         remove, name = request.POST.get('remove', ''), request.POST.get('name', '').strip()[:120]
         try:
             day = date.fromisoformat(request.POST.get('date', ''))
+            until = date.fromisoformat(request.POST['until']) if request.POST.get('until') else day
         except ValueError:
-            day = None
+            day = until = None
         if remove:
             if remove.isdigit() and Holiday.objects.filter(pk=remove).delete()[0]:
                 messages.success(request, 'Kun ro‘yxatdan olib tashlandi.')
         elif not day or not name:
             messages.error(request, 'Sana va nomini kiriting.')
-        elif attendance_service.is_holiday(day):
-            messages.error(request, f'{day:%d.%m.%Y} allaqachon dam olish kuni sifatida belgilangan.')
+        elif until < day or (until - day).days >= HOLIDAY_RANGE_DAYS:
+            messages.error(request, f'Oxirgi sana boshlanishidan keyin va ko‘pi bilan {HOLIDAY_RANGE_DAYS} kun ichida bo‘lsin.')
         else:
-            Holiday.objects.create(date=day, name=name, created_by=request.user)
-            messages.success(request, f'{day:%d.%m.%Y} dam olish kuni qilib belgilandi.')
+            # A run of days off is one entry per day; days already off are left as they are.
+            taken = attendance_service.holidays(day, until)
+            fresh = [day + timedelta(days=offset) for offset in range((until - day).days + 1)]
+            fresh = [item for item in fresh if item not in taken]
+            Holiday.objects.bulk_create([Holiday(date=item, name=name, created_by=request.user) for item in fresh])
+            period = f'{day:%d.%m.%Y}' if until == day else f'{day:%d.%m.%Y} – {until:%d.%m.%Y}'
+            if fresh:
+                messages.success(request, f'{period}: {len(fresh)} kun dam olish kuni qilib belgilandi.')
+            else:
+                messages.error(request, f'{period} allaqachon dam olish kuni sifatida belgilangan.')
         return redirect('holidays')
     yearly = [{'label': f'{d} {UZ_MONTHS[m - 1].lower()}', 'name': attendance_service.HOLIDAY_NAMES.get((m, d), '')}
               for m, d in sorted(settings.ATTENDANCE_HOLIDAYS)]

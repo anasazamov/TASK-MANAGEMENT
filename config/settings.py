@@ -1,6 +1,7 @@
 import mimetypes
 import os
 import secrets
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -190,6 +191,13 @@ ATTENDANCE_WEEKEND_DAYS = {int(d) for d in os.getenv('ATTENDANCE_WEEKEND_DAYS', 
 # ko‘rinadi, lekin davomat sahifalarida bu kunlar bo‘sh («Dam olish kuni»), faqat superuser admin
 # panelda ko‘radi; yuz tekshiruvi va xabar yo‘q. Bo‘sh qoldirilsa, hech bir kun yashirilmaydi.
 ATTENDANCE_HIDDEN_DAYS = {int(d) for d in os.getenv('ATTENDANCE_HIDDEN_DAYS', '5,6').split(',') if d.strip()}
+# Har yili shu sanada (OY-KUN) keladigan bayramlar: dam olish kuni kabi — xabar va yuz tekshiruvi yo‘q,
+# davomat ko‘rsatilmaydi. Sanasi yildan yilga o‘zgaradigan kunlar (hayitlar, ko‘chirilgan dam olish)
+# «Bayram kunlari» sahifasida kiritiladi. Bo‘sh qoldirilsa, faqat o‘sha sahifadagi kunlar hisoblanadi.
+ATTENDANCE_HOLIDAYS = {tuple(int(part) for part in d.split('-')) for d in os.getenv(
+    'ATTENDANCE_HOLIDAYS', '01-01,03-08,03-21,05-09,09-01,10-01,12-08').split(',') if d.strip()}
+if 'test' in sys.argv:
+    ATTENDANCE_HOLIDAYS = set()        # tests name their own; the suite must pass on any date
 # Davomat yuritilmaydigan rollar (vergul bilan): ularning kirishi faqat eshik jurnaliga yoziladi,
 # kunlik davomat, Excel va kelish/kechikish/kelmaganlar xabarlarida ko‘rinmaydi.
 ATTENDANCE_EXEMPT_ROLES = [r.strip() for r in os.getenv('ATTENDANCE_EXEMPT_ROLES', 'chair').split(',') if r.strip()]

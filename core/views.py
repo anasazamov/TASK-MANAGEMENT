@@ -29,7 +29,7 @@ from . import guide, reports
 from .assistant import pages
 from .notifications import push, telegram
 from .forms import ActionForm, AttachmentForm, ControllerForm, DepartmentForm, EmployeeEditForm, EmployeeForm, LoginForm, ParticipantForm, PartActionForm, TaskForm
-from .models import AccessEvent, Attendance, AttendanceExcuse, DeadlineRequest, Department, Event, ExcuseRequest, FaceEnrollment, FaceReview, PushSubscription, Task, TaskAttachment, TaskParticipant, User
+from .models import AccessEvent, Attendance, AttendanceExcuse, DeadlineRequest, Department, Event, ExcuseRequest, FaceEnrollment, FaceReview, Holiday, PushSubscription, Task, TaskAttachment, TaskParticipant, User
 from .attendance import service as attendance_service
 from .permissions import can_add_participants, can_attach, can_control, can_delegate, can_manage
 from .services import add_attachment as add_task_attachment
@@ -383,7 +383,7 @@ def pending_reviews_for(user):
 def attendance_day_rows(user, day):
     """One row per tracked employee this user may see, for one day; and whether it is a day off.
 
-    A hidden day (the weekend) is offered in the strip but holds no attendance for
+    A hidden day (the weekend, a holiday) is offered in the strip but holds no attendance for
     anyone but a superuser: entries are kept, the door log shows them, this list not.
     """
     people = list(attendance_service.tracked(attendance_service.visible_employees(user))
@@ -507,12 +507,13 @@ def my_month_rows(user, first, today, since):
     pending = list(ExcuseRequest.objects.filter(user=user, state=ExcuseRequest.State.PENDING,
                                                 start__lte=last, end__gte=first))
     oldest_request = today - timedelta(days=attendance_service.EXCUSE_REQUEST_PAST_DAYS)
+    free = attendance_service.holidays(first, last)
     # Days before the station knew this person are left out: they say nothing.
     stop = max(first, since) if since else last + timedelta(days=1)
     rows, day = [], last
     while day >= stop:
         attendance, excuse = records.get(day), excuses.get(day)
-        if hidden and attendance_service.is_hidden_day(day):
+        if hidden and attendance_service.is_hidden_day(day, free):
             attendance = excuse = None        # kept, but only a superuser sees it
         late = attendance_service.late_minutes(attendance)
         if attendance and attendance.status == Attendance.Status.REVIEW:
@@ -525,7 +526,7 @@ def my_month_rows(user, first, today, since):
             state = 'excused'
         elif day == today and timezone.localtime().hour < settings.ATTENDANCE_ABSENT_HOUR:
             state = 'not_yet'
-        elif day.weekday() in settings.ATTENDANCE_WEEKEND_DAYS or (hidden and attendance_service.is_hidden_day(day)):
+        elif day.weekday() in settings.ATTENDANCE_WEEKEND_DAYS or day in free or (hidden and attendance_service.is_hidden_day(day, free)):
             state = 'weekend'
         else:
             state = 'absent'
@@ -627,6 +628,35 @@ def excuse_requests(request):
     return render(request, 'core/employees_excuses.html', {
         'page_title': 'Xodimlar', 'subtitle': 'Davomat — ruxsat so‘rovlari', 'tab': 'excuses',
         'pending': pending, 'history': history, 'pending_reviews': pending_reviews_for(request.user)})
+
+
+@login_required
+def holiday_days(request):
+    """Days off beyond the weekend: the yearly dates, and the ones entered here."""
+    require(request.user.can_manage_attendance)
+    if request.method == 'POST':
+        remove, name = request.POST.get('remove', ''), request.POST.get('name', '').strip()[:120]
+        try:
+            day = date.fromisoformat(request.POST.get('date', ''))
+        except ValueError:
+            day = None
+        if remove:
+            if remove.isdigit() and Holiday.objects.filter(pk=remove).delete()[0]:
+                messages.success(request, 'Kun ro‘yxatdan olib tashlandi.')
+        elif not day or not name:
+            messages.error(request, 'Sana va nomini kiriting.')
+        elif attendance_service.is_holiday(day):
+            messages.error(request, f'{day:%d.%m.%Y} allaqachon dam olish kuni sifatida belgilangan.')
+        else:
+            Holiday.objects.create(date=day, name=name, created_by=request.user)
+            messages.success(request, f'{day:%d.%m.%Y} dam olish kuni qilib belgilandi.')
+        return redirect('holidays')
+    yearly = [{'label': f'{d} {UZ_MONTHS[m - 1].lower()}', 'name': attendance_service.HOLIDAY_NAMES.get((m, d), '')}
+              for m, d in sorted(settings.ATTENDANCE_HOLIDAYS)]
+    return render(request, 'core/employees_holidays.html', {
+        'page_title': 'Xodimlar', 'subtitle': 'Davomat — bayram kunlari', 'tab': 'holidays',
+        'days': Holiday.objects.select_related('created_by'), 'yearly': yearly,
+        'pending_reviews': pending_reviews_for(request.user)})
 
 
 @login_required

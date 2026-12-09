@@ -698,3 +698,22 @@ class McpToken(models.Model):
 
     def __str__(self):
         return f'{self.user.short_name} — {self.name}'
+
+
+class Holiday(models.Model):
+    """A day off the week does not give: a holiday whose date moves, a day off by decree.
+
+    Holidays that fall on the same date every year are in ATTENDANCE_HOLIDAYS instead.
+    """
+    date = models.DateField('Sana', unique=True)
+    name = models.CharField('Nomi', max_length=120)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = 'Bayram kuni'
+        verbose_name_plural = 'Bayram kunlari'
+        ordering = ['-date']
+
+    def __str__(self):
+        return f'{self.date:%d.%m.%Y} — {self.name}'

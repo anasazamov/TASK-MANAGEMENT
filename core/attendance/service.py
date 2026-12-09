@@ -21,7 +21,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from ..models import AccessCard, AccessEvent, Attendance, AttendanceAlert, AttendanceExcuse, ExcuseRequest, FaceEnrollment, FaceReview, User
+from ..models import AccessCard, AccessEvent, Attendance, AttendanceAlert, AttendanceExcuse, ExcuseRequest, FaceEnrollment, FaceReview, Holiday, User
 
 MAX_EXCUSE_DAYS = 62
 
@@ -38,9 +38,32 @@ def deciders():
     return User.objects.filter(Q(role=User.Role.SECRETARY) | Q(is_hr=True), is_active=True)
 
 
-def is_hidden_day(day):
-    """A day whose entry times are shown only to superusers (ATTENDANCE_HIDDEN_DAYS)."""
-    return day.weekday() in settings.ATTENDANCE_HIDDEN_DAYS
+HOLIDAY_NAMES = {(1, 1): 'Yangi yil', (3, 8): 'Xotin-qizlar kuni', (3, 21): 'Navro‘z bayrami',
+                 (5, 9): 'Xotira va qadrlash kuni', (9, 1): 'Mustaqillik kuni',
+                 (10, 1): 'O‘qituvchi va murabbiylar kuni', (12, 8): 'Konstitutsiya kuni'}
+
+
+def is_holiday(day):
+    """A day off by the calendar rather than the week: a yearly date or an entered one."""
+    return (day.month, day.day) in settings.ATTENDANCE_HOLIDAYS or Holiday.objects.filter(date=day).exists()
+
+
+def holidays(first, last):
+    """Every holiday between two dates, for code that walks a whole month."""
+    days, day = set(Holiday.objects.filter(date__range=(first, last)).values_list('date', flat=True)), first
+    while day <= last:
+        if (day.month, day.day) in settings.ATTENDANCE_HOLIDAYS:
+            days.add(day)
+        day += timedelta(days=1)
+    return days
+
+
+def is_hidden_day(day, free=None):
+    """A day whose entry times are shown only to superusers: ATTENDANCE_HIDDEN_DAYS and holidays.
+
+    `free` is the holidays already looked up for the period, to save a query per day.
+    """
+    return day.weekday() in settings.ATTENDANCE_HIDDEN_DAYS or (is_holiday(day) if free is None else day in free)
 
 
 def hide_from(user):

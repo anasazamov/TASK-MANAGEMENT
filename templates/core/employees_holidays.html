@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% load ui %}{% block content %}
+{% include 'core/_employee_tabs.html' %}
+<div class="form-card card">
+  <div class="form-card-heading">
+    <h2>Bayram kunlari</h2>
+    <p>Bu kunlar shanba-yakshanba kabi dam olish kuni hisoblanadi: «kechikyapsiz» va «kelmadingiz» xabarlari yuborilmaydi, hech kim kelmagan deb belgilanmaydi. Hayitlar va farmon bilan berilgan yoki ko‘chirilgan dam olish kunlarini shu yerda kiriting.</p>
+  </div>
+  <form method="post" class="stack-form">
+    {% csrf_token %}
+    <label>Sana
+      <input type="date" name="date" required>
+    </label>
+    <label>Nomi
+      <input type="text" name="name" maxlength="120" required placeholder="Masalan: Ramazon hayiti">
+    </label>
+    <div><button class="button primary" type="submit">{% icon 'plus' %} Dam olish kuni qilib belgilash</button></div>
+  </form>
+</div>
+
+<div class="section-heading" style="margin-top:28px"><h2>Kiritilgan kunlar <span class="count-pill">{{ days|length }}</span></h2></div>
+{% if days %}
+<div class="card stats-scroll"><table class="stats-table">
+  <thead><tr><th>Sana</th><th class="name">Nomi</th><th>Kim kiritgan</th><th></th></tr></thead>
+  <tbody>{% for day in days %}<tr>
+    <td>{{ day.date|date:'d.m.Y' }}</td>
+    <td class="name">{{ day.name }}</td>
+    <td>{% if day.created_by %}{{ day.created_by.short_name }}{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td><form method="post">{% csrf_token %}<button class="button mini secondary" type="submit" name="remove" value="{{ day.pk }}">Olib tashlash</button></form></td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<div class="empty-state small">{% icon 'sun' %}<h2>Hali kun kiritilmagan</h2><p>Quyidagi har yilgi bayramlar o‘z-o‘zidan hisobga olinadi.</p></div>
+{% endif %}
+
+{% if yearly %}
+<div class="section-heading" style="margin-top:28px"><h2>Har yilgi bayramlar <span class="count-pill">{{ yearly|length }}</span></h2></div>
+<div class="card stats-scroll"><table class="stats-table">
+  <thead><tr><th>Sana</th><th class="name">Nomi</th></tr></thead>
+  <tbody>{% for item in yearly %}<tr><td>{{ item.label }}</td><td class="name">{{ item.name }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="help-text" style="margin-top:10px">Bu ro‘yxat har yili takrorlanadi va server sozlamasida turadi.</p>
+{% endif %}
+{% endblock %}

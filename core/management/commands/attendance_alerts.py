@@ -3,7 +3,7 @@
 From ATTENDANCE_LATE_ALERT_HOUR (10:00 Tashkent) each enrolled employee who has
 not arrived gets a "you're running late" bot message. From ATTENDANCE_ABSENT_HOUR
 (11:00) those still missing are told they are marked absent, with a way to give a
-reason, and the secretaries get the day's absentee list. Weekends are skipped.
+reason, and the secretaries get the day's absentee list. Weekends and holidays are skipped.
 Each alert is sent once per day — the `AttendanceAlert` marker makes re-runs
 idempotent, so an hourly schedule is fine.
 
@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.notifications import telegram
-from core.attendance.service import alert_once, secretaries, tracked
+from core.attendance.service import alert_once, is_holiday, secretaries, tracked
 from core.models import AccessCard, Attendance, AttendanceAlert, AttendanceExcuse, User
 
 
@@ -29,7 +29,7 @@ class Command(BaseCommand):
             return
         now = timezone.localtime()
         today = now.date()
-        if today.weekday() in settings.ATTENDANCE_WEEKEND_DAYS:
+        if today.weekday() in settings.ATTENDANCE_WEEKEND_DAYS or is_holiday(today):
             self.stdout.write('Dam olish kuni; ogohlantirish yuborilmadi.')
             return
         expected = list(tracked(User.objects.filter(is_active=True,

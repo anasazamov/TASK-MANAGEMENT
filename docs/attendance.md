@@ -160,7 +160,8 @@ uni `send_reminders` bilan birga bajaradi; Dockersiz — Task Scheduler/cron har
 | Xodim | yo'qlamasi tekshiruvga tushsa | «… kirishingiz tekshiruvga yuborildi; keyingi kirishda yuzingizni ko'rsating» |
 | Xodim | review rad etilsa (kun butunlay hisobga olinmasa) | «yo'qlamangiz tasdiqlanmadi» + sabab |
 
-Dam olish kunlari (`ATTENDANCE_WEEKEND_DAYS`, standart shanba-yakshanba) vaqtli xabarlar yuborilmaydi.
+Dam olish kunlari (`ATTENDANCE_WEEKEND_DAYS`, standart shanba-yakshanba) va bayram kunlari vaqtli
+xabarlar yuborilmaydi.
 Uzrli sababi kiritilgan xodimga 10:00 va 11:00 xabarlari yuborilmaydi; 11:00 dagi ro'yxatda u
 «Uzrli» bo'limida sababi bilan chiqadi.
 
@@ -198,6 +199,11 @@ FACE_MATCH_THRESHOLD=0.35
   kirishlar yoziladi va «Eshik ochilishlari»da to'liq ko'rinadi; kunlik davomatda bu kun tanlansa
   «Dam olish kuni» chiqadi (jadval va Excel yo'q), «Mening davomatim»da ham dam olish kuni; yuz
   tekshiruvi va Telegram xabarlari yo'q. Davomatni superuser admin panelda (Kunlik davomat) ko'radi.
+- **Bayram kunlari**: shanba-yakshanba kabi ishlaydi — xabar va yuz tekshiruvi yo'q, kunlik davomatda
+  «Dam olish kuni», «Mening davomatim»da kelmagan deb hisoblanmaydi. Har yili bir sanada keladiganlari
+  `ATTENDANCE_HOLIDAYS` da (standart: 1-yanvar, 8-mart, 21-mart, 9-may, 1-sentabr, 1-oktabr, 8-dekabr).
+  Sanasi o'zgaradiganlari (hayitlar, farmon bilan berilgan yoki ko'chirilgan dam olish) Xodimlar →
+  Davomat → «Bayram kunlari» sahifasida kiritiladi (rais, kotib referent, HR).
 - **Davomatdan ozod rollar** (`ATTENDANCE_EXEMPT_ROLES`, standart `chair`): kirishlari faqat eshik
   jurnaliga yoziladi; kunlik davomat, Excel, kelish/kechikish xabarlari va 11:00 ro'yxatida yo'q,
   menyuda «Mening davomatim» ko'rinmaydi.

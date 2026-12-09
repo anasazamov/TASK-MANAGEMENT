@@ -17,7 +17,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 
 from .attendance import service as attendance_service
-from .models import AccessCard, AccessEvent, AgentConversation, AgentProposal, AgentTurn, Attendance, AttendanceAlert, AttendanceExcuse, DeadlineRequest, Department, Event, ExcuseRequest, FaceEnrollment, FaceReview, GeneratedPage, McpToken, Notification, PushSubscription, Task, TaskAttachment, TaskParticipant, User, VoiceProfile
+from .models import AccessCard, AccessEvent, AgentConversation, AgentProposal, AgentTurn, Attendance, AttendanceAlert, AttendanceExcuse, DeadlineRequest, Department, Event, ExcuseRequest, FaceEnrollment, FaceReview, GeneratedPage, Holiday, McpToken, Notification, PushSubscription, Task, TaskAttachment, TaskParticipant, User, VoiceProfile
 
 
 class AccessCardInline(admin.TabularInline):
@@ -421,6 +421,17 @@ class AttendanceAlertAdmin(admin.ModelAdmin):
 admin.site.site_header = 'Topshiriq nazorati · Administratsiya'
 admin.site.site_title = 'Topshiriq nazorati'
 admin.site.index_title = 'Ma’lumotlar'
+
+
+@admin.register(Holiday)
+class HolidayAdmin(admin.ModelAdmin):
+    list_display = ('date', 'name', 'created_by', 'created_at')
+    date_hierarchy = 'date'
+    readonly_fields = ('created_by', 'created_at')
+
+    def save_model(self, request, obj, form, change):
+        obj.created_by = request.user
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(McpToken)

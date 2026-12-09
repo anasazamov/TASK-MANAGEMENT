@@ -34,6 +34,7 @@ urlpatterns = [
     path('employees/attendance/excuse/<int:pk>/delete/', views.attendance_excuse_delete, name='attendance_excuse_delete'),
     path('employees/events/', views.access_events, name='access_events'),
     path('employees/excuses/', views.excuse_requests, name='excuse_requests'),
+    path('employees/holidays/', views.holiday_days, name='holidays'),
     path('employees/excuses/<int:pk>/action/', views.excuse_request_action, name='excuse_request_action'),
     path('me/attendance/', views.my_attendance, name='my_attendance'),
     path('guide/', views.guide_page, name='guide'),
